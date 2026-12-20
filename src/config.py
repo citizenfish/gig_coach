@@ -18,6 +18,14 @@ PIN_PWR_KEY = 6  # low while pressed
 PIN_PWR_LATCH = 7  # hold high to stay on under battery power
 PIN_BAT_ADC = 8  # battery voltage through a 200K/100K divider
 
+# --- Buttons (both low while pressed) ---
+PIN_BTN_START = PIN_PWR_KEY  # short press: start/stop. Hold: power off
+PIN_BTN_NEXT = 0  # the board's BOOT button: choose session
+
+# --- Sessions ---
+COUNTDOWN_S = 10
+SPLIT_M = 500  # beep every this many metres
+
 # --- Audio (PCM5101, I2S) ---
 PIN_I2S_BCK = 48
 PIN_I2S_LRCK = 38

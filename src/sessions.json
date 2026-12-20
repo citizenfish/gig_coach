@@ -1,0 +1,6 @@
+[
+  {"name": "JUST ROW", "distance_m": null, "rate_target": null},
+  {"name": "500m", "distance_m": 500, "rate_target": null},
+  {"name": "1km TT", "distance_m": 1000, "rate_target": null},
+  {"name": "2km TT", "distance_m": 2000, "rate_target": null}
+]

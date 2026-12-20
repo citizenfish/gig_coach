@@ -57,6 +57,21 @@ the unit must do; update it as decisions change.
   trial, and free rowing ("just row").
 - Flow: choose session, press start, ten-second countdown with beeps, automatic
   finish at the target distance, results screen held until dismissed.
+- Implemented in `src/session.py` (2026-12-20) with simulated boat speed:
+  - NEXT steps through the presets; START begins the countdown.
+  - Countdown beeps each second, higher for the last three, long beep on go.
+    START during the countdown cancels.
+  - Distance sessions count down metres to go and finish automatically;
+    "just row" counts up. START while running stops early.
+  - Double beep every 500 m; rising tones at the finish.
+  - Results: time, average pace, average rate, distance. START dismisses.
+  - A preset may carry `rate_target`, which drives the rate colours.
+- Prototype buttons: power button as START, the board's BOOT button (GPIO 0)
+  as NEXT. No extra pins needed, but both are tiny; real buttons come with
+  the enclosure.
+- Colours: pace green up to 3:00 per 500 m, amber slower than 3:00, red slower
+  than 4:00. Rate yellow with no target; with a target, red below, green
+  within 1 spm, amber above. Thresholds are in `src/config.py`.
 
 ### Logging
 

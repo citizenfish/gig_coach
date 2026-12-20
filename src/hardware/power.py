@@ -18,8 +18,6 @@ class Power:
         self.latch = Pin(config.PIN_PWR_LATCH, Pin.OUT, value=1)
         self.key = Pin(config.PIN_PWR_KEY, Pin.IN, Pin.PULL_UP)
         self._adc = ADC(Pin(config.PIN_BAT_ADC), atten=ADC.ATTN_11DB)
-        self._released = False  # ignore the press that switched the unit on
-        self._pressed_at = None
 
     def battery_volts(self, samples=100):
         uv = 0
@@ -36,19 +34,6 @@ class Power:
                 return int(p_lo + (p_hi - p_lo) * (v - v_lo) / (v_hi - v_lo))
         return 0
 
-    def off_requested(self, hold_ms=2000):
-        """True once the power button has been held for hold_ms. Call often."""
-        if self.key.value():
-            self._released = True
-            self._pressed_at = None
-            return False
-        if not self._released:
-            return False
-        now = time.ticks_ms()
-        if self._pressed_at is None:
-            self._pressed_at = now
-        return time.ticks_diff(now, self._pressed_at) >= hold_ms
-
     def off(self):
         """Release the latch once the button is let go. Returns only on USB power."""
         while not self.key.value():
@@ -56,4 +41,3 @@ class Power:
         self.latch.value(0)
         time.sleep(1)
         self.latch.value(1)
-        self._pressed_at = None

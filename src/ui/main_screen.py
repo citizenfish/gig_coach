@@ -57,7 +57,16 @@ class MainScreen:
         self.display = display
 
     def render(
-        self, pace_s, rate, distance_m, time_s, rate_target=None, status="", status_color=config.GREY, battery_pct=None
+        self,
+        pace_s,
+        rate,
+        distance_m,
+        time_s,
+        rate_target=None,
+        status="",
+        status_color=config.GREY,
+        battery_pct=None,
+        dist_label="DIST m",
     ):
         """pace_s: seconds per 500 m, or None when not moving.
         rate: strokes per minute, or None when not rowing.
@@ -87,7 +96,7 @@ class MainScreen:
         fb.hline(0, 246, config.SCREEN_W, config.GREY)
 
         # Distance and time
-        draw_text(fb, "DIST m", _MARGIN, 251, config.GREY)
+        draw_text(fb, dist_label, _MARGIN, 251, config.GREY)
         draw_text(fb, "TIME", _RIGHT - text_width("TIME"), 251, config.GREY)
         dist_text = "%d" % min(int(distance_m), 99999)
         draw_number(fb, dist_text, _MARGIN, _BOTTOM_Y, _SMALL_W, _SMALL_H, _SMALL_T, _SMALL_GAP, config.WHITE)
