@@ -19,6 +19,9 @@ class Display:
             baudrate=20_000_000,
             sck=Pin(config.PIN_TFT_SCLK),
             mosi=Pin(config.PIN_TFT_MOSI),
+            # The panel has no MISO. Leaving it unset selects the default,
+            # GPIO 37, which is an octal PSRAM pin and crashes the board.
+            miso=None,
             polarity=0,
             phase=0,
         )

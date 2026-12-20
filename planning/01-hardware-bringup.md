@@ -9,7 +9,7 @@ Status as of 2026-12-20.
 |------|------|--------|
 | 1 | Host tooling | Done |
 | 2 | Connect to the board | Done |
-| 3 | Firmware check | **Issue: wrong variant, no PSRAM** |
+| 3 | Firmware | Done, reflashed with PSRAM build (8.3 MB free) |
 | 4 | IMU (QMI8658) | Done, working |
 | 5 | GPS (ATGM336H) | Done, talking; no fix indoors |
 | 6 | Outdoor GPS fix test | Not started |
@@ -130,3 +130,17 @@ both GPS and BeiDou (`$GP`, `$BD`, `$GN` talkers). The module reports
 - Requirements for the replacement: 3.3 V UART, NMEA output, 10 Hz or better
   update rate, multi-constellation, and a larger antenna (25 mm patch or an
   external active antenna).
+
+## Reflash with PSRAM firmware (done 2026-12-20)
+
+- Now running MicroPython 1.28.0 `ESP32_GENERIC_S3-SPIRAM_OCT`; `gc.mem_free()`
+  reports about 8.3 MB.
+- Procedure: `uvx esptool erase-flash`, then
+  `uvx esptool --after watchdog-reset write-flash 0 <firmware.bin>`. A plain
+  hard reset leaves the board in the bootloader; the watchdog reset starts the
+  new firmware.
+- **Gotcha:** GPIO 33-37 belong to the octal PSRAM. `SPI(2)` defaults MISO to
+  GPIO 37, so the display SPI bus must be created with `miso=None`. Without it
+  the board crashes and restarts in a loop too fast for USB to come up.
+  Recovery: hold BOOT, tap RESET, release BOOT, then erase and reflash.
+- General rule: never let a peripheral default onto GPIO 33-37.
