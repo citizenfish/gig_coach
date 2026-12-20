@@ -1,0 +1,13 @@
+# --- Display Pins ---
+PIN_TFT_MOSI = 45
+PIN_TFT_SCLK = 40
+PIN_TFT_CS = 42
+PIN_TFT_DC = 41
+PIN_TFT_RST = 39
+PIN_TFT_BL = 5
+
+# --- Colors (RGB565) ---
+BLACK = 0x0000
+WHITE = 0xFFFF
+CYAN  = 0x07FF
+GREEN = 0x07E0
