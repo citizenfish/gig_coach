@@ -13,6 +13,8 @@ The MicroPython firmware that runs on the device.
 - `webserver.py`, `web/` — the phone review page and the small server behind it
 - `session.py` — session presets and the select/countdown/run/finish logic
 - `sessions.json` — the session presets; edit to add or change sessions
+- `splash.bin` — the start-up picture, made from `tools/splash/splash.svg` by
+  `tools/make_splash.py`
 - `sounds/` — the spoken "Flags up" prompt, made by `tools/make_voice.py`
 - `hardware/` — display, power/battery, buttons, sound, SD card, accelerometer, GPS and Wi-Fi drivers
 - `ui/` — seven-segment digit drawing, the main screen and the session screens
@@ -50,6 +52,6 @@ mounted crashes the board.
 Install on the board:
 
 ```sh
-uvx mpremote cp src/boot.py :boot.py + cp src/config.py :config.py + cp src/main.py :main.py + cp src/logger.py :logger.py + cp src/session.py :session.py + cp src/webserver.py :webserver.py + cp src/stroke.py :stroke.py + cp src/sessions.json :sessions.json + cp -r src/hardware src/ui src/sounds src/web :
+uvx mpremote cp src/boot.py :boot.py + cp src/config.py :config.py + cp src/main.py :main.py + cp src/logger.py :logger.py + cp src/session.py :session.py + cp src/webserver.py :webserver.py + cp src/stroke.py :stroke.py + cp src/sessions.json :sessions.json + cp src/splash.bin :splash.bin + cp -r src/hardware src/ui src/sounds src/web :
 uvx mpremote reset
 ```

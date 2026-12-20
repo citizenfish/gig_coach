@@ -41,6 +41,8 @@ PACE_WINDOW_MS = 3000  # ...or over this long when the stroke rate is unknown
 STROKE_MIN_G = 0.03  # surges smaller than this are not strokes
 STROKE_MAX_SPM = 60
 
+SPLASH_MS = 2500  # how long the start-up picture stays up
+
 # --- Phone review over Wi-Fi ---
 WIFI_NAME = "GigCoach"
 WIFI_PASSWORD = "pilotgig"  # at least 8 characters, or "" for an open network

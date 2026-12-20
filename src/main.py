@@ -99,10 +99,24 @@ def review(display, start_button, next_button):
         wifi.stop()
 
 
+def show_splash(display, path="splash.bin"):
+    """Fill the screen with the start-up picture (made by
+    tools/make_splash.py). Returns False if the file is missing."""
+    try:
+        with open(path, "rb") as f:
+            if f.readinto(display.buffer) != len(display.buffer):
+                return False
+    except OSError:
+        return False
+    display.update()
+    return True
+
+
 def main():
     power = Power()
-    sound.startup_beep()
     display = Display()
+    splash_until = time.ticks_add(time.ticks_ms(), config.SPLASH_MS) if show_splash(display) else None
+    sound.startup_beep()
     main_screen = MainScreen(display)
     start_button = Button(power.key)
     next_button = Button(config.PIN_BTN_NEXT)
@@ -111,6 +125,8 @@ def main():
     ctl = session.SessionController(presets, config.COUNTDOWN_S, config.SPLIT_M)
 
     log = logger.OutingLog() if sdcard.mount() else None
+    if splash_until is not None:
+        time.sleep_ms(max(0, time.ticks_diff(splash_until, time.ticks_ms())))
     try:
         run(power, display, main_screen, start_button, next_button, ctl, log)
     finally:

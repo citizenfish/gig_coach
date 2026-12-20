@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" width="240" height="320">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d3550"/>
+      <stop offset="1" stop-color="#071824"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6dc8a"/>
+      <stop offset="1" stop-color="#d9b04e"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="320" fill="url(#sky)"/>
+
+  <!-- hair behind the head, falling past the shoulders -->
+  <path d="M120 44 C84 42 70 78 72 120 C73 160 66 200 62 244 L94 244 L94 150 L146 150 L146 244 L178 244 C174 200 167 160 168 120 C170 78 156 42 120 44 Z" fill="url(#hair)"/>
+
+  <!-- shoulders and top -->
+  <path d="M20 268 C24 226 66 212 98 206 L142 206 C174 212 216 226 220 268 Z" fill="#14506e"/>
+  <path d="M98 206 L120 232 L142 206 Z" fill="#e9b995"/>
+  <!-- neck -->
+  <path d="M103 168 L137 168 L140 208 L120 226 L100 208 Z" fill="#dca983"/>
+
+  <!-- face -->
+  <path d="M82 112 C82 72 158 72 158 112 C158 150 144 182 120 182 C96 182 82 150 82 112 Z" fill="#f0c6a2"/>
+
+  <!-- thin beard: a narrow line along the jaw, moustache and chin -->
+  <path d="M84 128 C88 160 102 180 120 180 C138 180 152 160 156 128" fill="none" stroke="#b8893c" stroke-width="5" stroke-linecap="round"/>
+  <path d="M108 153 C114 149 126 149 132 153" fill="none" stroke="#b8893c" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M114 170 C118 174 122 174 126 170 L124 180 L116 180 Z" fill="#b8893c"/>
+
+  <!-- mouth, nose -->
+  <path d="M110 160 C116 165 124 165 130 160" fill="none" stroke="#a8553f" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M120 122 L116 142 L123 143" fill="none" stroke="#cf9c78" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- hair in front: centre parting, long locks framing the face -->
+  <path d="M120 47 C96 47 78 66 78 104 C78 150 74 200 70 240 L84 240 C87 200 86 150 86 118 C88 90 100 70 120 62 Z" fill="url(#hair)"/>
+  <path d="M120 47 C144 47 162 66 162 104 C162 150 166 200 170 240 L156 240 C153 200 154 150 154 118 C152 90 140 70 120 62 Z" fill="url(#hair)"/>
+  <path d="M120 48 L120 63" stroke="#c79a3c" stroke-width="1.5"/>
+  <path d="M79 150 C78 185 76 212 74 236 M161 150 C162 185 164 212 166 236" fill="none" stroke="#c79a3c" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- eyes and brows -->
+  <circle cx="104" cy="118" r="3" fill="#2b3d4a"/>
+  <circle cx="136" cy="118" r="3" fill="#2b3d4a"/>
+  <path d="M95 103 C100 100 108 100 112 103 M128 103 C132 100 140 100 145 103" fill="none" stroke="#b8893c" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- glasses -->
+  <g fill="rgba(255,255,255,0.14)" stroke="#16222b" stroke-width="3">
+    <rect x="88" y="105" width="29" height="25" rx="9"/>
+    <rect x="123" y="105" width="29" height="25" rx="9"/>
+  </g>
+  <path d="M117 115 C119 112 121 112 123 115 M88 114 L78 111 M152 114 L162 111" fill="none" stroke="#16222b" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- water line and title -->
+  <path d="M0 268 C30 262 50 274 80 268 C110 262 130 274 160 268 C190 262 210 274 240 268 L240 320 L0 320 Z" fill="#071824"/>
+  <path d="M0 268 C30 262 50 274 80 268 C110 262 130 274 160 268 C190 262 210 274 240 268" fill="none" stroke="#5cc0ea" stroke-width="2"/>
+  <text x="120" y="304" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="30" letter-spacing="2" fill="#ffffff">GIG COACH</text>
+</svg>
