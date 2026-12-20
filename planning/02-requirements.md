@@ -81,6 +81,15 @@ the unit must do; update it as decisions change.
 
 - Everything raw to SD card per session: GPS at 10 Hz, boat accelerometer and
   gyroscope at high rate, and a per-stroke summary.
+- Implemented (2026-12-20) in `src/logger.py`: one folder per power-on, raw
+  accelerometer and gyroscope at about 106 samples a second, every GPS
+  sentence, and session events, all on one clock. Data reaches the card
+  within two seconds. Measured on the bench with the unit idle: no full
+  buffers; about 7 MB an hour, so the 8 GB card holds about a thousand
+  hours. A bench session showed the finish tone overfilling the chip's
+  1.2 s buffer once; the buffer is now emptied just before each sound.
+- Not yet logged: per-stroke summary (needs stroke detection) and GPS at
+  10 Hz (the bench module sends once a second).
 - Crew-level technique measures available from the boat alone: distance per
   stroke, check at the catch, speed variation within the stroke, boat roll.
 

@@ -20,7 +20,7 @@ def _format_pace(seconds):
     return "%d:%02d" % (seconds // 60, seconds % 60)
 
 
-def draw_select(display, presets, index, battery_pct=None):
+def draw_select(display, presets, index, battery_pct=None, log_text="", log_color=config.GREY):
     fb = display.fb
     fb.fill(config.BLACK)
     draw_text(fb, "SESSION", _MARGIN, 6, config.CYAN)
@@ -43,6 +43,7 @@ def draw_select(display, presets, index, battery_pct=None):
 
     fb.hline(0, 290, config.SCREEN_W, config.GREY)
     draw_text(fb, "NEXT: change", _MARGIN, 296, config.GREY, 1)
+    draw_text(fb, log_text, _RIGHT - text_width(log_text, 1), 296, log_color, 1)
     draw_text(fb, "START: go", _MARGIN, 308, config.GREY, 1)
     draw_text(fb, "hold START: off", _RIGHT - text_width("hold START: off", 1), 308, config.GREY, 1)
     display.update()

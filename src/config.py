@@ -18,6 +18,12 @@ PIN_PWR_KEY = 6  # low while pressed
 PIN_PWR_LATCH = 7  # hold high to stay on under battery power
 PIN_BAT_ADC = 8  # battery voltage through a 200K/100K divider
 
+# --- SD card (SDMMC, one data line) ---
+PIN_SD_CLK = 14
+PIN_SD_CMD = 17
+PIN_SD_D0 = 16
+PIN_SD_D3 = 21  # held high
+
 # --- Buttons (both low while pressed) ---
 PIN_BTN_START = PIN_PWR_KEY  # short press: start/stop. Hold: power off
 PIN_BTN_NEXT = 0  # the board's BOOT button: choose session
@@ -25,6 +31,11 @@ PIN_BTN_NEXT = 0  # the board's BOOT button: choose session
 # --- Sessions ---
 COUNTDOWN_S = 10
 SPLIT_M = 500  # beep every this many metres
+
+# --- Logging ---
+LOG_ROOT = "/sd/gig"
+IMU_READ_MS = 200  # how often the accelerometer buffer is emptied
+LOG_FLUSH_MS = 2000  # at most this much data is lost if power is cut
 
 # --- Audio (PCM5101, I2S) ---
 PIN_I2S_BCK = 48
