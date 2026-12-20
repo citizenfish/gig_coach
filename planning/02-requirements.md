@@ -49,6 +49,12 @@ the unit must do; update it as decisions change.
 
 - Measured from the unit's own accelerometer: the boat surges once per stroke.
 - Fixed mounting on the seat gives a known, constant orientation.
+- Implemented (2026-12-20) in `src/stroke.py`: finds gravity, takes the
+  level fore-and-aft acceleration through the screen, smooths it and counts
+  one stroke per swing. Rate is the average of the last three strokes and
+  blanks after six seconds without one. Checked only with invented
+  waveforms (18-42 spm); `tools/read_log.py` replays a logged outing
+  through it for tuning.
 - To be proven with logged data from a real outing.
 
 ### Standard sessions
@@ -88,8 +94,13 @@ the unit must do; update it as decisions change.
   buffers; about 7 MB an hour, so the 8 GB card holds about a thousand
   hours. A bench session showed the finish tone overfilling the chip's
   1.2 s buffer once; the buffer is now emptied just before each sound.
-- Not yet logged: per-stroke summary (needs stroke detection) and GPS at
-  10 Hz (the bench module sends once a second).
+- Each detected stroke is logged with rate, speed and distance
+  (`strokes.csv`).
+- Not yet logged: GPS at 10 Hz (the bench module sends once a second).
+- Pace and distance now come from GPS speed (2026-12-20): speeds under
+  0.3 m/s count as stopped; the pace shown is the average over the last
+  three strokes (three seconds when the rate is unknown). Not yet tried
+  with a GPS fix.
 - Crew-level technique measures available from the boat alone: distance per
   stroke, check at the catch, speed variation within the stroke, boat roll.
 

@@ -11,6 +11,8 @@ config.LOG_ROOT. Everything is stamped with milliseconds since power-on.
                  block's time; the rest precede it at the sample rate.
     gps.txt      one line per GPS sentence: "ms,sentence"
     events.csv   one line per event: "ms,event,detail"
+    strokes.csv  one line per detected stroke: time, stroke rate, boat speed
+                 and session distance at that moment
 
 tools/read_log.py turns a folder into CSV files on a computer.
 """
@@ -64,6 +66,8 @@ class OutingLog:
             self._imu = open(self.path + "/imu.bin", "wb")
             self._gps = open(self.path + "/gps.txt", "wb")
             self._events = open(self.path + "/events.csv", "wb")
+            self._strokes = open(self.path + "/strokes.csv", "wb")
+            self._strokes.write(b"ms,rate_spm,speed_mps,distance_m\n")
             self._events.write(b"ms,event,detail\n")
             self._events.flush()
             self.ok = True
@@ -95,6 +99,16 @@ class OutingLog:
         except OSError:
             self._fail()
 
+    def stroke(self, ms, rate, speed_mps, distance_m):
+        if not self.ok:
+            return
+        try:
+            self._strokes.write(
+                ("%d,%s,%.2f,%.1f\n" % (ms, "" if rate is None else "%.1f" % rate, speed_mps, distance_m)).encode()
+            )
+        except OSError:
+            self._fail()
+
     def event(self, ms, name, detail=""):
         """Events are rare and important, so they go to the card at once."""
         if not self.ok:
@@ -113,6 +127,7 @@ class OutingLog:
         try:
             self._imu.flush()
             self._gps.flush()
+            self._strokes.flush()
         except OSError:
             self._fail()
 
@@ -120,7 +135,7 @@ class OutingLog:
         if not self.ok:
             return
         self.ok = False
-        for f in (self._imu, self._gps, self._events):
+        for f in (self._imu, self._gps, self._events, self._strokes):
             try:
                 f.close()
             except OSError:

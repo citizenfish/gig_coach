@@ -32,6 +32,15 @@ PIN_BTN_NEXT = 0  # the board's BOOT button: choose session
 COUNTDOWN_S = 10
 SPLIT_M = 500  # beep every this many metres
 
+# --- Speed and stroke rate ---
+SIMULATE = False  # True: invent speed and rate, for trying sessions indoors
+GPS_STALE_MS = 3000  # no valid speed for this long: no GPS
+GPS_MIN_SPEED = 0.3  # m/s; below this a GPS reports jitter, not movement
+PACE_STROKES = 3  # pace is averaged over this many strokes
+PACE_WINDOW_MS = 3000  # ...or over this long when the stroke rate is unknown
+STROKE_MIN_G = 0.03  # surges smaller than this are not strokes
+STROKE_MAX_SPM = 60
+
 # --- Logging ---
 LOG_ROOT = "/sd/gig"
 IMU_READ_MS = 200  # how often the accelerometer buffer is emptied

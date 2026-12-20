@@ -20,10 +20,19 @@ def _format_pace(seconds):
     return "%d:%02d" % (seconds // 60, seconds % 60)
 
 
-def draw_select(display, presets, index, battery_pct=None, log_text="", log_color=config.GREY):
+def draw_select(
+    display,
+    presets,
+    index,
+    battery_pct=None,
+    log_text="",
+    log_color=config.GREY,
+    gps_text="SESSION",
+    gps_color=config.CYAN,
+):
     fb = display.fb
     fb.fill(config.BLACK)
-    draw_text(fb, "SESSION", _MARGIN, 6, config.CYAN)
+    draw_text(fb, gps_text, _MARGIN, 6, gps_color)
     if battery_pct is not None:
         bat = "%d%%" % battery_pct
         draw_text(fb, bat, _RIGHT - text_width(bat), 6, config.RED if battery_pct < 20 else config.GREY)

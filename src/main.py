@@ -1,8 +1,8 @@
 """Gig Coach firmware entry point.
 
-Session selection, countdown, running and results are real. Boat speed and
-stroke rate are SIMULATED until GPS and stroke detection are wired in; the
-main screen is tagged "SIM" while that is the case.
+Boat speed comes from the GPS and stroke rate from the accelerometer. With
+config.SIMULATE set both are invented instead, for trying sessions indoors,
+and the main screen is tagged "SIM".
 
 Raw accelerometer and GPS data are logged to the SD card from power-on to
 power-off, with session events marking where each piece starts and ends.
@@ -17,8 +17,10 @@ from hardware import sdcard, sound
 from hardware.buttons import LONG, SHORT, Button
 from hardware.display import Display
 from hardware.gps import GPS
+from hardware import imu as imu_driver
 from hardware.imu import IMU
 from hardware.power import Power
+from stroke import StrokeDetector
 from ui import session_screens
 from ui.main_screen import MainScreen
 from ui.segments import draw_text
@@ -96,6 +98,10 @@ def run(power, display, main_screen, start_button, next_button, ctl, log):
         imu = None
     imu_at = 0
     last_state = ctl.state
+    strokes = StrokeDetector(
+        imu_driver.SAMPLE_HZ, imu_driver.ACC_LSB_PER_G, config.STROKE_MIN_G, config.STROKE_MAX_SPM
+    )
+    gps_text = ""
 
     boot = time.ticks_ms()
     battery = power.battery_percent()
@@ -124,12 +130,41 @@ def run(power, display, main_screen, start_button, next_button, ctl, log):
             ctl.press_next()
             dirty = True
 
-        if ctl.state == session.RUNNING:
-            speed, rate = simulated_boat(ctl.elapsed_s)
+        logging = log is not None and log.ok
+        new_strokes = 0
+        if imu and now - imu_at >= config.IMU_READ_MS:
+            imu_at = now
+            samples = imu.read()
+            new_strokes = strokes.feed(samples)
+            if logging:
+                log.imu(now, samples)
+        for sentence in gps.sentences(now):
+            if logging:
+                log.gps(now, sentence)
+
+        fix = gps.has_fix(now)
+        if config.SIMULATE:
+            if ctl.state == session.RUNNING:
+                speed, rate = simulated_boat(ctl.elapsed_s)
+            else:
+                speed, rate = 0.0, None
+            shown_speed = speed
         else:
-            speed, rate = 0.0, None
+            rate = strokes.rate
+            speed = gps.speed(now)
+            # Speed varies within each stroke, so show it averaged over
+            # whole strokes.
+            window = config.PACE_STROKES * 60_000 / rate if rate else config.PACE_WINDOW_MS
+            shown_speed = gps.average_speed(now, window) or 0.0
         events = ctl.update(now, speed, rate)
         if events:
+            dirty = True
+        if new_strokes and logging:
+            log.stroke(now, rate, speed, ctl.distance_m)
+
+        text = "GPS %d" % gps.satellites if fix else "NO GPS"
+        if text != gps_text:
+            gps_text = text
             dirty = True
 
         if now - battery_at > 10_000:
@@ -137,12 +172,7 @@ def run(power, display, main_screen, start_button, next_button, ctl, log):
             battery_at = now
 
         state = ctl.state
-        if log and log.ok:
-            if imu and now - imu_at >= config.IMU_READ_MS:
-                imu_at = now
-                log.imu(now, imu.read())
-            for sentence in gps.sentences():
-                log.gps(now, sentence)
+        if logging:
             if state != last_state:
                 detail = ctl.preset["name"]
                 if state == session.FINISHED:
@@ -162,19 +192,27 @@ def run(power, display, main_screen, start_button, next_button, ctl, log):
             last_draw = now
             name = ctl.preset["name"]
             if state == session.SELECT:
-                session_screens.draw_select(display, ctl.presets, ctl.index, battery, *log_status(log, imu))
+                session_screens.draw_select(
+                    display,
+                    ctl.presets,
+                    ctl.index,
+                    battery,
+                    *log_status(log, imu),
+                    gps_text,
+                    config.GREEN if fix else config.RED,
+                )
             elif state == session.COUNTDOWN:
                 session_screens.draw_countdown(display, name, ctl.countdown_left)
             elif state == session.RUNNING:
                 to_go = ctl.remaining_m
                 main_screen.render(
-                    500 / speed if speed > 0.5 else None,
+                    500 / shown_speed if shown_speed > 0.5 else None,
                     rate,
                     ctl.distance_m if to_go is None else to_go,
                     ctl.elapsed_s,
                     ctl.preset["rate_target"],
-                    "SIM",
-                    config.CYAN,
+                    "SIM" if config.SIMULATE else "" if fix else "NO GPS",
+                    config.CYAN if config.SIMULATE else config.RED,
                     battery,
                     "DIST m" if to_go is None else "TO GO m",
                 )
@@ -186,9 +224,13 @@ def run(power, display, main_screen, start_button, next_button, ctl, log):
         # Sounds block, so the screen is drawn first and the accelerometer
         # buffer is emptied: it holds 1.2 s and the longest sound is 1 s.
         if events:
-            if log and log.ok and imu:
+            if imu:
                 imu_at = time.ticks_diff(time.ticks_ms(), boot)
-                log.imu(imu_at, imu.read())
+                samples = imu.read()
+                if strokes.feed(samples) and logging:
+                    log.stroke(imu_at, strokes.rate, speed, ctl.distance_m)
+                if logging:
+                    log.imu(imu_at, samples)
             play_events(events)
         time.sleep_ms(10)
 
