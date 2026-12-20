@@ -17,9 +17,11 @@ from ui import session_screens
 from ui.main_screen import MainScreen
 from ui.segments import draw_text
 
+VOICE_FLAGS_UP = "sounds/flags_up.wav"
 TICK_BEEP = ((440, 80),)
 LAST_TICKS_BEEP = ((660, 120),)
-GO_BEEP = ((880, 600),)
+GO_BEEP = ((1500, 800),)  # loud, high and long: unmistakable
+GO_VOLUME = 0.9
 SPLIT_BEEP = ((880, 80), (0, 60), (880, 80))
 FINISH_BEEP = ((523, 150), (659, 150), (784, 150), (1047, 450))
 
@@ -36,9 +38,13 @@ def play_events(events):
     for event in events:
         kind = event[0]
         if kind == "tick":
-            sound.play(LAST_TICKS_BEEP if event[1] <= 3 else TICK_BEEP)
+            if event[1] == config.COUNTDOWN_S:
+                # The first second of the countdown is the spoken warning.
+                sound.play_wav(VOICE_FLAGS_UP) or sound.play(TICK_BEEP)
+            else:
+                sound.play(LAST_TICKS_BEEP if event[1] <= 3 else TICK_BEEP)
         elif kind == "go":
-            sound.play(GO_BEEP)
+            sound.play(GO_BEEP, GO_VOLUME)
         elif kind == "split":
             sound.play(SPLIT_BEEP)
         elif kind == "finish":

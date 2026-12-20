@@ -63,6 +63,10 @@ the unit must do; update it as decisions change.
     START during the countdown cancels.
   - Distance sessions count down metres to go and finish automatically;
     "just row" counts up. START while running stops early.
+  - A voice says "Flags up" as the countdown starts (Mac synthetic voice for
+    now; `tools/make_voice.py` makes the clip, with a beep as fallback).
+    A spoken "Go" was tried and rejected as not urgent enough: go is a loud,
+    high, long beep.
   - Double beep every 500 m; rising tones at the finish.
   - Results: time, average pace, average rate, distance. START dismisses.
   - A preset may carry `rate_target`, which drives the rate colours.
