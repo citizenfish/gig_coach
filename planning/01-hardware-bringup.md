@@ -144,3 +144,33 @@ both GPS and BeiDou (`$GP`, `$BD`, `$GN` talkers). The module reports
   the board crashes and restarts in a loop too fast for USB to come up.
   Recovery: hold BOOT, tap RESET, release BOOT, then erase and reflash.
 - General rule: never let a peripheral default onto GPIO 33-37.
+
+## Battery and charging (investigation open)
+
+From the Waveshare schematic:
+
+- Charger: ETA6098 switching charger, fed from USB 5 V and wired straight to
+  the battery connector. Charging does not depend on the power latch or button.
+- Charge LED: red, driven by the charger's STAT pin; lit while charging, off
+  when full.
+- No GPIO carries charger status or USB presence, so software can only infer
+  the state from the battery voltage trend.
+- When USB is present a transistor switches the battery out of the supply path,
+  so on USB the battery voltage only changes if it is being charged.
+- Battery sense: GPIO 8 through 200K/100K (x3). Latch GPIO 7, button GPIO 6.
+
+Observations (2026-12-20):
+
+- 4.12 V on USB before battery use; 3.985 V on USB after a session on battery.
+- On USB, 3.985 V stayed flat to within 1 mV for three minutes, with the latch
+  on or off. No charge LED seen. So the battery is neither charging nor
+  discharging on USB.
+
+Not yet known: whether the charger is faulty or not receiving USB power, or
+whether it considers the battery full enough not to start (the ADC reading is
+uncalibrated). Next: check the ADC against a multimeter, run the battery down
+below about 3.8 V, then plug into a wall charger and watch the LED and trend.
+
+`prototyping/gps_status/main.py` now shows battery percentage, voltage and a
+state guess from the 2-minute voltage trend: CHARGING (rising 3 mV or more),
+ON BATTERY (falling 1.5 mV or more), otherwise USB NO CHARGE.
