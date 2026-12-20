@@ -4,6 +4,9 @@ Boat speed comes from the GPS and stroke rate from the accelerometer. With
 config.SIMULATE set both are invented instead, for trying sessions indoors,
 and the main screen is tagged "SIM".
 
+REVIEW, the last entry in the session list, switches on the unit's own
+Wi-Fi network and serves the logs to a phone's browser.
+
 Raw accelerometer and GPS data are logged to the SD card from power-on to
 power-off, with session events marking where each piece starts and ends.
 """
@@ -70,6 +73,32 @@ def log_status(log, imu):
     return "LOG %d" % log.number, config.GREEN
 
 
+def review(display, start_button, next_button):
+    """Serve the logs over the unit's own Wi-Fi until a button is pressed."""
+    from hardware import wifi
+    from webserver import Server
+
+    address = wifi.start()
+    server = None
+    try:
+        server = Server(config.LOG_ROOT)
+        shown = -1
+        while True:
+            server.poll()
+            if server.requests != shown:
+                shown = server.requests
+                session_screens.draw_review(
+                    display, config.WIFI_NAME, config.WIFI_PASSWORD, "http://" + address, shown
+                )
+            if start_button.poll() or next_button.poll():
+                break
+            time.sleep_ms(10)
+    finally:
+        if server:
+            server.stop()
+        wifi.stop()
+
+
 def main():
     power = Power()
     sound.startup_beep()
@@ -77,7 +106,9 @@ def main():
     main_screen = MainScreen(display)
     start_button = Button(power.key)
     next_button = Button(config.PIN_BTN_NEXT)
-    ctl = session.SessionController(session.load_presets(), config.COUNTDOWN_S, config.SPLIT_M)
+    presets = list(session.load_presets())
+    presets.append({"name": "REVIEW", "distance_m": None, "rate_target": None, "review": True})
+    ctl = session.SessionController(presets, config.COUNTDOWN_S, config.SPLIT_M)
 
     log = logger.OutingLog() if sdcard.mount() else None
     try:
@@ -102,6 +133,7 @@ def run(power, display, main_screen, start_button, next_button, ctl, log):
         imu_driver.SAMPLE_HZ, imu_driver.ACC_LSB_PER_G, config.STROKE_MIN_G, config.STROKE_MAX_SPM
     )
     gps_text = ""
+    time_logged = False
 
     boot = time.ticks_ms()
     battery = power.battery_percent()
@@ -123,6 +155,17 @@ def run(power, display, main_screen, start_button, next_button, ctl, log):
             power.off()
             log = None  # on USB power the unit stays alive
             dirty = True
+        elif pressed == SHORT and ctl.state == session.SELECT and ctl.preset.get("review"):
+            if log and log.ok:
+                log.event(now, "review")
+                log.service(now + config.LOG_FLUSH_MS)  # write out what is buffered
+            review(display, start_button, next_button)
+            if imu:
+                imu.read()  # throw away what piled up meanwhile
+            imu_at = now = time.ticks_diff(time.ticks_ms(), boot)
+            if log and log.ok:
+                log.event(now, "review_end")
+            dirty = True
         elif pressed == SHORT:
             ctl.press_start(now)
             dirty = True
@@ -143,6 +186,10 @@ def run(power, display, main_screen, start_button, next_button, ctl, log):
                 log.gps(now, sentence)
 
         fix = gps.has_fix(now)
+        if fix and logging and not time_logged and gps.utc:
+            # The unit has no clock of its own: this dates the outing.
+            time_logged = True
+            log.event(now, "gps_time", gps.utc)
         if config.SIMULATE:
             if ctl.state == session.RUNNING:
                 speed, rate = simulated_boat(ctl.elapsed_s)

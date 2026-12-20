@@ -58,6 +58,23 @@ def draw_select(
     display.update()
 
 
+def draw_review(display, wifi_name, password, address, requests):
+    fb = display.fb
+    fb.fill(config.BLACK)
+    draw_text(fb, "REVIEW", _MARGIN, 10, config.CYAN, 3)
+    fb.hline(0, 44, config.SCREEN_W, config.GREY)
+    y = 58
+    for label, value in (("1 JOIN WI-FI", wifi_name), ("2 PASSWORD", password or "none"), ("3 OPEN IN BROWSER", address)):
+        draw_text(fb, label, _MARGIN, y, config.GREY, 1)
+        draw_text(fb, value, _MARGIN, y + 14, config.WHITE, 2)
+        y += 62
+    draw_text(fb, "pages sent: %d" % requests, _MARGIN, 260, config.GREEN if requests else config.GREY, 1)
+    fb.hline(0, 290, config.SCREEN_W, config.GREY)
+    draw_text(fb, "Not logging while here", _MARGIN, 296, config.GREY, 1)
+    draw_text(fb, "START: back", _MARGIN, 308, config.GREY, 1)
+    display.update()
+
+
 def draw_countdown(display, name, seconds_left):
     fb = display.fb
     fb.fill(config.BLACK)

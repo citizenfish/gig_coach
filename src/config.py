@@ -41,6 +41,10 @@ PACE_WINDOW_MS = 3000  # ...or over this long when the stroke rate is unknown
 STROKE_MIN_G = 0.03  # surges smaller than this are not strokes
 STROKE_MAX_SPM = 60
 
+# --- Phone review over Wi-Fi ---
+WIFI_NAME = "GigCoach"
+WIFI_PASSWORD = "pilotgig"  # at least 8 characters, or "" for an open network
+
 # --- Logging ---
 LOG_ROOT = "/sd/gig"
 IMU_READ_MS = 200  # how often the accelerometer buffer is emptied

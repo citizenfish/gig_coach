@@ -31,6 +31,7 @@ class GPS:
         self._fix_at = None
         self._speeds = []  # (ms, metres per second) for the last few seconds
         self.satellites = 0
+        self.utc = None  # date and time of the latest fix, as text
 
     def sentences(self, now):
         """Return the complete sentences received since the last call, and
@@ -63,6 +64,9 @@ class GPS:
             elif f[2] == b"A":
                 self._speeds.append((now, float(f[7]) * _KNOT_MPS))
                 self._fix_at = now
+                t, d = f[1].decode(), f[9].decode()
+                if len(t) >= 6 and len(d) == 6:
+                    self.utc = "20%s-%s-%sT%s:%s:%sZ" % (d[4:6], d[2:4], d[0:2], t[0:2], t[2:4], t[4:6])
                 while now - self._speeds[0][0] > _HISTORY_MS:
                     self._speeds.pop(0)
         except (ValueError, IndexError):

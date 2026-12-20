@@ -110,6 +110,13 @@ the unit must do; update it as decisions change.
 - Simplest route to try first: the unit acts as a Wi-Fi hotspot and serves a
   web page, so the phone needs no app. The same page works on a laptop.
 - Also export standard files (GPX, CSV) for other tools.
+- First version (2026-12-20): REVIEW in the session list starts the hotspot
+  and a small web server (`src/webserver.py`, `src/web/index.html`). The
+  page lists outings and sessions, shows per-session figures, pace and rate
+  charts by stroke and 500 m splits, makes a GPX track on the phone and
+  links the raw files. Outings are dated from the first GPS fix. Wi-Fi is
+  off except in REVIEW. Checked on the bench with invented data and by the
+  unit fetching from itself; not yet tried from a real phone.
 
 ## Oar units (later phase)
 

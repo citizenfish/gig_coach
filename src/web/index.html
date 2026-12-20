@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gig Coach</title>
+<style>
+:root {
+  --bg: #f3f5f7; --card: #fff; --text: #14202b; --muted: #627384; --line: #dde3e9;
+  --accent: #0b6e99; --pace: #0b7a45; --rate: #b3541e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e151b; --card: #18222b; --text: #e8eef3; --muted: #93a4b3; --line: #2a3742;
+    --accent: #5cc0ea; --pace: #55d28f; --rate: #f0a060;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+  font: 16px/1.4 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 640px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 4px 0 16px; }
+h2 { font-size: 16px; margin: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; overflow: hidden; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 14px; }
+.muted { color: var(--muted); font-size: 14px; }
+button { font: inherit; color: inherit; }
+.session { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 14px; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; cursor: pointer; }
+.session b { font-size: 18px; }
+.session .nums { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.detail { padding: 4px 14px 14px; border-top: 1px solid var(--line); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+.stat { font-size: 13px; color: var(--muted); }
+.stat b { display: block; font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+.chart { margin: 14px 0 4px; }
+.chart .title { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-size: 10px; fill: var(--muted); }
+table { border-collapse: collapse; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 5px 0; border-top: 1px solid var(--line); font-size: 15px; }
+th { font-weight: 400; color: var(--muted); font-size: 13px; border-top: 0; }
+th:first-child, td:first-child { text-align: left; }
+.files { padding: 10px 14px 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px; }
+.files a, .files button { font-size: 14px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px;
+  background: none; color: var(--accent); text-decoration: none; cursor: pointer; }
+details { margin-top: 6px; }
+summary { cursor: pointer; padding: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Gig Coach</h1>
+<div id="list" class="muted">Loading…</div>
+</main>
+<script>
+"use strict";
+const $ = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const pad = n => String(n).padStart(2, "0");
+function fmtTime(s) {
+  if (s == null || !isFinite(s)) return "–";
+  const t = Math.round(s * 10), m = Math.floor(t / 600), r = t % 600;
+  return m + ":" + pad(Math.floor(r / 10)) + "." + r % 10;
+}
+function fmtPace(s) {
+  if (s == null || !isFinite(s) || s >= 900) return "–:––";
+  s = Math.round(s);
+  return Math.floor(s / 60) + ":" + pad(s % 60);
+}
+function fmtSize(n) {
+  return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+}
+
+// Turn an outing's events file into its sessions.
+function parseEvents(text) {
+  const out = { sessions: [], start: null };
+  let cur = null;
+  for (const line of text.split("\n").slice(1)) {
+    const f = line.split(",");
+    if (f.length < 2) continue;
+    const ms = +f[0], kind = f[1], detail = f.slice(2).join(",");
+    if (kind === "gps_time" && out.start == null) {
+      const t = Date.parse(detail);
+      if (!isNaN(t)) out.start = t - ms;
+    } else if (kind === "running") {
+      cur = { name: detail, t0: ms, t1: null, time: null, dist: null, splits: [] };
+      out.sessions.push(cur);
+    } else if (kind === "split" && cur) {
+      const d = detail.split(";");
+      cur.splits.push({ n: +d[0], s: parseFloat(d[1]) });
+    } else if (kind === "finished" && cur) {
+      const d = detail.split(";");
+      cur.t1 = ms;
+      cur.time = parseFloat(d[d.length - 2]);
+      cur.dist = parseFloat(d[d.length - 1]);
+      cur = null;
+    }
+  }
+  return out;
+}
+
+function parseStrokes(text, s) {
+  const rows = [];
+  for (const line of text.split("\n").slice(1)) {
+    const f = line.split(",");
+    if (f.length < 4) continue;
+    const ms = +f[0];
+    if (ms < s.t0 || (s.t1 != null && ms > s.t1)) continue;
+    rows.push({ t: (ms - s.t0) / 1000, rate: f[1] === "" ? null : +f[1], speed: +f[2], dist: +f[3] });
+  }
+  return rows;
+}
+
+// A line chart. Small values are drawn at the top when flip is set.
+function chart(title, color, points, fmt, flip) {
+  const box = $("div", "chart");
+  const head = $("div", "title");
+  head.append($("span", "", title));
+  box.append(head);
+  if (points.length < 2) {
+    head.append($("span", "", "not enough data"));
+    return box;
+  }
+  const sorted = points.map(p => p[1]).sort((a, b) => a - b);
+  let lo = sorted[Math.floor(sorted.length * 0.02)], hi = sorted[Math.ceil(sorted.length * 0.98) - 1];
+  if (hi - lo < 1e-6) { lo -= 1; hi += 1; }
+  const W = 320, H = 110, L = 34, B = 14, T = 4;
+  const tMax = points[points.length - 1][0] || 1;
+  const x = t => L + t / tMax * (W - L - 2);
+  const y = v => {
+    const k = Math.min(1, Math.max(0, (v - lo) / (hi - lo)));
+    return T + (flip ? k : 1 - k) * (H - T - B);
+  };
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const add = (tag, attrs, text) => {
+    const e = document.createElementNS(ns, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    svg.append(e);
+  };
+  for (const v of [lo, (lo + hi) / 2, hi]) {
+    add("line", { x1: L, x2: W - 2, y1: y(v), y2: y(v), stroke: "var(--line)" });
+    add("text", { x: L - 4, y: y(v) + 3, "text-anchor": "end" }, fmt(v));
+  }
+  add("text", { x: L, y: H - 2 }, "0:00");
+  add("text", { x: W - 2, y: H - 2, "text-anchor": "end" }, fmtPace(tMax));
+  add("polyline", {
+    points: points.map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" "),
+    fill: "none", stroke: color, "stroke-width": 1.8, "stroke-linejoin": "round",
+  });
+  box.append(svg);
+  return box;
+}
+
+function stat(label, value) {
+  const e = $("div", "stat");
+  e.append($("b", "", value), label);
+  return e;
+}
+
+async function showDetail(box, outing, s) {
+  box.textContent = "Loading…";
+  let rows = [];
+  if (outing.files["strokes.csv"]) {
+    try {
+      rows = parseStrokes(await (await fetch("/log/" + outing.n + "/strokes.csv")).text(), s);
+    } catch (e) { /* show the session without stroke data */ }
+  }
+  box.textContent = "";
+  const rates = rows.filter(r => r.rate != null).map(r => r.rate);
+  const avgRate = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
+  const stats = $("div", "stats");
+  stats.append(
+    stat("Time", fmtTime(s.time)),
+    stat("Distance", s.dist == null ? "–" : Math.round(s.dist) + " m"),
+    stat("Pace /500 m", fmtPace(s.dist > 0 ? s.time / s.dist * 500 : null)),
+    stat("Stroke rate", avgRate == null ? "–" : avgRate.toFixed(1)),
+    stat("Strokes", rows.length || "–"),
+    stat("Metres per stroke", rows.length && s.dist ? (s.dist / rows.length).toFixed(1) : "–"),
+  );
+  box.append(stats);
+  if (s.time == null) box.append($("div", "muted", "This session was cut short, so it has no result."));
+  box.append(
+    chart("Pace per 500 m, by stroke", "var(--pace)",
+      rows.filter(r => r.speed > 0.5).map(r => [r.t, 500 / r.speed]), fmtPace, true),
+    chart("Stroke rate, by stroke", "var(--rate)",
+      rows.filter(r => r.rate != null).map(r => [r.t, r.rate]), v => v.toFixed(0), false),
+  );
+  if (s.splits.length) {
+    const table = $("table");
+    const head = $("tr");
+    head.append($("th", "", "Split"), $("th", "", "Time"), $("th", "", "Elapsed"));
+    table.append(head);
+    let prev = 0;
+    const marks = s.splits.map(p => [p.n * 500 + " m", p.s]);
+    if (s.time != null && s.dist > s.splits.length * 500 + 1) marks.push([Math.round(s.dist) + " m", s.time]);
+    for (const [label, t] of marks) {
+      const tr = $("tr");
+      tr.append($("td", "", label), $("td", "", fmtTime(t - prev)), $("td", "", fmtTime(t)));
+      table.append(tr);
+      prev = t;
+    }
+    box.append(table);
+  }
+}
+
+// Build a GPX track from the logged GPS sentences and hand it to the phone.
+async function downloadGpx(outing, button) {
+  const label = button.textContent;
+  button.textContent = "Preparing…";
+  try {
+    const text = await (await fetch("/log/" + outing.n + "/gps.txt")).text();
+    const deg = (v, hemi) => {
+      const x = parseFloat(v), d = Math.floor(x / 100);
+      return ((d + (x - d * 100) / 60) * (hemi === "S" || hemi === "W" ? -1 : 1)).toFixed(7);
+    };
+    const points = [];
+    for (const line of text.split("\n")) {
+      const f = line.split(",");
+      if (!f[1] || f[1].slice(3) !== "RMC" || f[3] !== "A" || !f[10]) continue;
+      const t = f[2], d = f[10];
+      points.push('<trkpt lat="' + deg(f[4], f[5]) + '" lon="' + deg(f[6], f[7]) + '"><time>20' +
+        d.slice(4, 6) + "-" + d.slice(2, 4) + "-" + d.slice(0, 2) + "T" +
+        t.slice(0, 2) + ":" + t.slice(2, 4) + ":" + t.slice(4) + "Z</time></trkpt>");
+    }
+    if (!points.length) {
+      button.textContent = "No GPS positions in this outing";
+      return;
+    }
+    const gpx = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Gig Coach" ' +
+      'xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Gig outing ' + outing.n +
+      "</name><trkseg>\n" + points.join("\n") + "\n</trkseg></trk></gpx>\n";
+    const a = $("a");
+    a.href = URL.createObjectURL(new Blob([gpx], { type: "application/gpx+xml" }));
+    a.download = "gig-" + outing.n + ".gpx";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    button.textContent = label;
+  } catch (e) {
+    button.textContent = "Could not read the GPS file";
+  }
+}
+
+function filesRow(outing) {
+  const row = $("div", "files");
+  if (outing.files["gps.txt"]) {
+    const gpx = $("button", "", "GPS track (GPX)");
+    gpx.onclick = () => downloadGpx(outing, gpx);
+    row.append(gpx);
+  }
+  for (const name of ["strokes.csv", "events.csv", "gps.txt", "imu.bin"]) {
+    if (!(name in outing.files)) continue;
+    const a = $("a", "", name + " · " + fmtSize(outing.files[name]));
+    a.href = "/log/" + outing.n + "/" + name;
+    row.append(a);
+  }
+  return row;
+}
+
+function outingCard(outing) {
+  const card = $("div", "card");
+  const head = $("div", "head");
+  head.append($("h2", "", "Outing " + +outing.n));
+  head.append($("span", "muted", outing.start == null ? "date unknown (no GPS fix)" :
+    new Date(outing.start).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })));
+  card.append(head);
+  for (const s of outing.sessions) {
+    const row = $("button", "session");
+    const left = $("div");
+    left.append($("b", "", s.name));
+    if (outing.start != null) {
+      left.append($("div", "muted", new Date(outing.start + s.t0).toLocaleTimeString([], { timeStyle: "short" })));
+    }
+    const nums = $("div", "nums");
+    nums.append($("b", "", s.time == null ? "cut short" : fmtTime(s.time)));
+    if (s.dist != null) {
+      nums.append($("div", "muted", Math.round(s.dist) + " m · " + fmtPace(s.dist > 0 ? s.time / s.dist * 500 : null) + " /500 m"));
+    }
+    row.append(left, nums);
+    const detail = $("div", "detail");
+    detail.hidden = true;
+    row.onclick = () => {
+      detail.hidden = !detail.hidden;
+      if (!detail.hidden && !detail.childNodes.length) showDetail(detail, outing, s);
+    };
+    card.append(row, detail);
+  }
+  card.append(filesRow(outing));
+  return card;
+}
+
+async function load() {
+  const list = document.getElementById("list");
+  let data;
+  try {
+    data = await (await fetch("/api/outings")).json();
+  } catch (e) {
+    list.textContent = "Could not reach the unit. Check the phone is still on its Wi-Fi.";
+    return;
+  }
+  list.textContent = "";
+  list.className = "";
+  const empty = [];
+  for (const o of data.outings) {
+    Object.assign(o, parseEvents(o.events));
+    if (o.sessions.length) list.append(outingCard(o));
+    else empty.push(o);
+  }
+  if (!data.outings.length) list.append($("p", "muted", "Nothing logged yet. Is the card in the unit?"));
+  else if (empty.length === data.outings.length) list.append($("p", "muted", "No sessions logged yet."));
+  if (empty.length) {
+    const d = $("details", "muted");
+    d.append($("summary", "", empty.length + (empty.length === 1 ? " outing" : " outings") + " with no sessions"));
+    for (const o of empty) d.append(outingCard(o));
+    list.append(d);
+  }
+  if (data.more) list.append($("p", "muted", "Older outings are on the card but not listed here."));
+}
+load();
+</script>
+</body>
+</html>
